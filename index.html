@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Analisis Item Biologi SPM</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bio: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            300: '#86efac',
+                            400: '#4ade80',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="bg-bio-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2 bg-bio-600 rounded-xl shadow-inner">
+                        <i data-lucide="dna" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">e-Analisis Biologi SPM</h1>
+                        <p class="text-xs text-bio-200">Sistem Analisis Item Kertas 1 & Kertas 2 (Format 4551 SPM)</p>
+                    </div>
+                </div>
+
+                <!-- Control & Upload Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Load Demo Data -->
+                    <button onclick="loadDemoData()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 hover:text-white text-xs font-semibold rounded-lg transition-all shadow-sm">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i> Data Sampel (Demo)
+                    </button>
+
+                    <!-- Upload Student List Button -->
+                    <button onclick="document.getElementById('file-student-list').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg transition-all shadow-sm">
+                        <i data-lucide="users-round" class="w-4 h-4"></i> 1. Murid
+                    </button>
+                    <input type="file" id="file-student-list" accept=".csv" class="hidden" onchange="uploadStudentList(event)">
+
+                    <!-- Upload K1 Answers Button -->
+                    <button onclick="document.getElementById('file-k1-answers').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold rounded-lg transition-all shadow-sm">
+                        <i data-lucide="check-square" class="w-4 h-4"></i> 2. Jawapan K1
+                    </button>
+                    <input type="file" id="file-k1-answers" accept=".csv" class="hidden" onchange="uploadK1Answers(event)">
+
+                    <!-- Upload K2 Scores Button -->
+                    <button onclick="document.getElementById('file-k2-scores').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-bio-600 hover:bg-bio-500 text-white text-xs font-semibold rounded-lg transition-all shadow-sm">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> 3. Markah K2
+                    </button>
+                    <input type="file" id="file-k2-scores" accept=".csv" class="hidden" onchange="uploadK2Scores(event)">
+
+                    <!-- Edit Skema K1 Button -->
+                    <button onclick="openSkemaModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold rounded-lg transition-all shadow-sm">
+                        <i data-lucide="key" class="w-4 h-4"></i> Skema K1
+                    </button>
+
+                    <!-- Format CSV Guide Modal Trigger -->
+                    <button onclick="toggleModal('modal-csv-guide', true)" class="p-1.5 text-bio-200 hover:text-white hover:bg-bio-800/50 rounded-lg transition-colors" title="Panduan Format CSV">
+                        <i data-lucide="help-circle" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-bio-800/60">
+            <nav class="flex space-x-1 sm:space-x-4 overflow-x-auto py-1.5 custom-scrollbar text-xs font-medium">
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn active text-white border-b-2 border-bio-400 font-bold px-3 py-2 flex items-center gap-2 rounded-t-lg transition-all">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard & Ringkasan
+                </button>
+                <button onclick="switchTab('students')" id="tab-students" class="tab-btn text-bio-200/80 hover:text-white px-3 py-2 flex items-center gap-2 rounded-t-lg transition-all">
+                    <i data-lucide="users" class="w-4 h-4"></i> Rekod Murid (<span id="badge-count">0</span>)
+                </button>
+                <button onclick="switchTab('k1-analysis')" id="tab-k1-analysis" class="tab-btn text-bio-200/80 hover:text-white px-3 py-2 flex items-center gap-2 rounded-t-lg transition-all">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i> Analisis Item Kertas 1
+                </button>
+                <button onclick="switchTab('k2-analysis')" id="tab-k2-analysis" class="tab-btn text-bio-200/80 hover:text-white px-3 py-2 flex items-center gap-2 rounded-t-lg transition-all">
+                    <i data-lucide="file-text" class="w-4 h-4"></i> Analisis Item Kertas 2
+                </button>
+                <button onclick="switchTab('post-mortem')" id="tab-post-mortem" class="tab-btn text-bio-200/80 hover:text-white px-3 py-2 flex items-center gap-2 rounded-t-lg transition-all">
+                    <i data-lucide="brain-circuit" class="w-4 h-4"></i> Post-Mortem & Intervensi
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- DASHBOARD TAB -->
+        <section id="content-dashboard" class="tab-content space-y-6">
+            <!-- Top KPI Cards Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Card 1: Total Students -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Jumlah Murid</p>
+                        <h3 id="stat-total-students" class="text-2xl font-extrabold text-slate-900 mt-1">0</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5" id="stat-class-count">0 Kelas Terlibat</p>
+                    </div>
+                    <div class="p-3 bg-bio-50 text-bio-600 rounded-xl">
+                        <i data-lucide="users" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <!-- Card 2: Overall Avg Percent -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Purata Markah SPM</p>
+                        <h3 id="stat-overall-avg" class="text-2xl font-extrabold text-slate-900 mt-1">0.0%</h3>
+                        <p class="text-[11px] text-bio-600 font-semibold mt-0.5" id="stat-gpa">GPMP: 0.00</p>
+                    </div>
+                    <div class="p-3 bg-blue-50 text-blue-600 rounded-xl">
+                        <i data-lucide="award" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <!-- Card 3: Pass Rate -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Peratus Lulus SPM</p>
+                        <h3 id="stat-pass-rate" class="text-2xl font-extrabold text-slate-900 mt-1">0%</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5" id="stat-pass-count">0 / 0 Murid</p>
+                    </div>
+                    <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                        <i data-lucide="trending-up" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <!-- Card 4: Excellent Count -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Murid Cemerlang (A+/A/A-)</p>
+                        <h3 id="stat-cemerlang-count" class="text-2xl font-extrabold text-slate-900 mt-1">0</h3>
+                        <p class="text-[11px] text-amber-600 font-medium mt-0.5" id="stat-cemerlang-perc">0% daripada murid</p>
+                    </div>
+                    <div class="p-3 bg-amber-50 text-amber-600 rounded-xl">
+                        <i data-lucide="star" class="w-6 h-6"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Grade Distribution Chart -->
+                <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">Agihan Gred SPM Biologi</h3>
+                            <p class="text-xs text-slate-500">Bilangan murid mengikut julat gred Lembaga Peperiksaan</p>
+                        </div>
+                    </div>
+                    <div class="h-64 w-full relative">
+                        <canvas id="gradeChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Section Mastery Chart -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">Penguasaan Kertas 2</h3>
+                            <p class="text-xs text-slate-500">Nisbah markah Bahagian A, B, dan C</p>
+                        </div>
+                    </div>
+                    <div class="h-64 w-full relative flex items-center justify-center">
+                        <canvas id="sectionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Paper 2 Sections Breakdown Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-bio-700 bg-bio-50 px-2 py-0.5 rounded">Bahagian A (Struktur)</span>
+                        <p class="text-sm font-semibold text-slate-700 mt-2">Soalan 1 - 8 (60 Markah)</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Purata Penguasaan: <span id="secA-avg" class="font-bold text-slate-800">0%</span></p>
+                    </div>
+                    <i data-lucide="file-check-2" class="w-8 h-8 text-bio-600/40"></i>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">Bahagian B (Esei Pilihan)</span>
+                        <p class="text-sm font-semibold text-slate-700 mt-2">Soalan 9 & 10 (20 Markah)</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Purata Penguasaan: <span id="secB-avg" class="font-bold text-slate-800">0%</span></p>
+                    </div>
+                    <i data-lucide="layers" class="w-8 h-8 text-blue-600/40"></i>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">Bahagian C (Esei Wajib)</span>
+                        <p class="text-sm font-semibold text-slate-700 mt-2">Soalan 11 (20 Markah)</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Purata Penguasaan: <span id="secC-avg" class="font-bold text-slate-800">0%</span></p>
+                    </div>
+                    <i data-lucide="file-badge" class="w-8 h-8 text-amber-600/40"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- STUDENTS TAB -->
+        <section id="content-students" class="tab-content hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base">Senarai Rekod & Prestasi Murid</h3>
+                        <p class="text-xs text-slate-500">Gred dikira secara automatik berdasarkan gabungan Wajaran K1 (40m) & K2 (100m)</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <!-- Class Filter -->
+                        <select id="filter-class" onchange="renderStudentTable()" class="bg-slate-50 border border-slate-300 text-slate-700 text-xs rounded-xl p-2.5 focus:ring-bio-500 focus:border-bio-500">
+                            <option value="ALL">Semua Kelas</option>
+                        </select>
+
+                        <!-- Search Box -->
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                            <input type="text" id="search-student" onkeyup="renderStudentTable()" placeholder="Cari nama murid..." class="pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 text-xs rounded-xl focus:ring-bio-500 focus:border-bio-500 w-48 sm:w-64">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-slate-50 text-slate-700 font-bold uppercase text-[11px] border-b border-slate-200">
+                            <tr>
+                                <th class="p-3.5 text-center">No</th>
+                                <th class="p-3.5">Nama Murid</th>
+                                <th class="p-3.5 text-center">Kelas</th>
+                                <th class="p-3.5 text-center bg-teal-50/50">K1 (/40)</th>
+                                <th class="p-3.5 text-center">K2 Bah. A (/60)</th>
+                                <th class="p-3.5 text-center">K2 Bah. B (/20)</th>
+                                <th class="p-3.5 text-center">K2 Bah. C (/20)</th>
+                                <th class="p-3.5 text-center bg-bio-50/50">Jumlah K2 (/100)</th>
+                                <th class="p-3.5 text-center bg-slate-100">Peratus SPM</th>
+                                <th class="p-3.5 text-center">Gred SPM</th>
+                                <th class="p-3.5 text-center">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-table-body" class="divide-y divide-slate-100">
+                            <tr>
+                                <td colspan="11" class="p-6 text-center text-slate-400">
+                                    Tiada data murid. Sila muat naik CSV atau guna "Data Sampel (Demo)".
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- KERTAS 1 ANALYSIS TAB -->
+        <section id="content-k1-analysis" class="tab-content hidden space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Purata Markah Kertas 1</p>
+                        <h3 id="stat-k1-avg" class="text-2xl font-extrabold text-slate-900 mt-1">0.0 / 40</h3>
+                        <p class="text-[11px] text-teal-600 font-medium mt-0.5" id="stat-k1-perc">0% Penguasaan</p>
+                    </div>
+                    <div class="p-3 bg-teal-50 text-teal-600 rounded-xl">
+                        <i data-lucide="list-checks" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Soalan Paling Sukar</p>
+                        <h3 id="stat-k1-hardest" class="text-xl font-extrabold text-red-600 mt-1">-</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5" id="stat-k1-hardest-sub">Perlu Penambahbaikan</p>
+                    </div>
+                    <div class="p-3 bg-red-50 text-red-600 rounded-xl">
+                        <i data-lucide="alert-circle" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Soalan Paling Mudah</p>
+                        <h3 id="stat-k1-easiest" class="text-xl font-extrabold text-emerald-600 mt-1">-</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5" id="stat-k1-easiest-sub">Penguasaan Tinggi</p>
+                    </div>
+                    <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                        <i data-lucide="award" class="w-6 h-6"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question Mastery Bar Chart K1 -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                            <i data-lucide="bar-chart-3" class="w-5 h-5 text-teal-600"></i> Graf Analisis Item Kertas 1 (Soalan 1 - 40)
+                        </h3>
+                        <p class="text-xs text-slate-500">Peratusan murid yang menjawab BETUL mengikut soalan</p>
+                    </div>
+                </div>
+                <div class="h-64 w-full relative">
+                    <canvas id="k1ItemChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Detailed Table K1 -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
+                    <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                        <i data-lucide="table" class="w-5 h-5 text-teal-600"></i> Jadual Agihan Jawapan (A, B, C, D) & Penguasaan Kertas 1
+                    </h3>
+                    <button onclick="openSkemaModal()" class="text-xs bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold px-3 py-1.5 rounded-lg border border-purple-200 transition-colors">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5 inline mr-1"></i> Edit Skema Jawapan
+                    </button>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-slate-50 text-slate-700 font-bold uppercase text-[11px] border-b border-slate-200">
+                            <tr>
+                                <th class="p-3.5 text-center">No. Soalan</th>
+                                <th class="p-3.5">Topik Biologi SPM</th>
+                                <th class="p-3.5 text-center bg-purple-50 text-purple-900">Skema</th>
+                                <th class="p-3.5 text-center">A</th>
+                                <th class="p-3.5 text-center">B</th>
+                                <th class="p-3.5 text-center">C</th>
+                                <th class="p-3.5 text-center">D</th>
+                                <th class="p-3.5 text-center font-bold text-emerald-700">% Betul</th>
+                                <th class="p-3.5 text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="k1-analysis-table-body" class="divide-y divide-slate-100">
+                            <tr>
+                                <td colspan="9" class="p-6 text-center text-slate-400">Tiada data Kertas 1 untuk dianalisis.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- KERTAS 2 ANALYSIS TAB -->
+        <section id="content-k2-analysis" class="tab-content hidden space-y-6">
+            <!-- Question Mastery Bar Chart -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base">Graf Penguasaan Item Kertas 2 (Soalan 1 - 11)</h3>
+                        <p class="text-xs text-slate-500">Peratus purata markah murid mengikut soalan</p>
+                    </div>
+                </div>
+                <div class="h-64 w-full relative">
+                    <canvas id="k2ItemChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Detailed Item Table -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-100">
+                    <h3 class="font-bold text-slate-800 text-base">Analisis Terperinci Mengikut Soalan & Tajuk</h3>
+                    <p class="text-xs text-slate-500">Pecahan markah penuh, purata peroleh, dan peratus penguasaan mengikut tajuk SPM</p>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-slate-50 text-slate-700 font-bold uppercase text-[11px] border-b border-slate-200">
+                            <tr>
+                                <th class="p-3.5 text-center">Bahagian</th>
+                                <th class="p-3.5 text-center">No. Soalan</th>
+                                <th class="p-3.5 text-center">Markah Penuh</th>
+                                <th class="p-3.5 text-center">Purata Markah</th>
+                                <th class="p-3.5 text-center">% Penguasaan</th>
+                                <th class="p-3.5 text-center">Tahap Kesukaran</th>
+                                <th class="p-3.5">Topik Biologi SPM (T4 / T5)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="k2-analysis-table-body" class="divide-y divide-slate-100">
+                            <tr>
+                                <td colspan="7" class="p-6 text-center text-slate-400">Tiada data murid untuk dianalisis.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- POST-MORTEM TAB -->
+        <section id="content-post-mortem" class="tab-content hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Kekuatan -->
+                <div class="bg-white p-5 rounded-2xl border border-emerald-200/80 shadow-sm">
+                    <div class="flex items-center gap-3 mb-4 pb-3 border-b border-slate-100">
+                        <div class="p-2 bg-emerald-100 text-emerald-700 rounded-xl">
+                            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-base">Kekuatan Utama Murid</h3>
+                            <p class="text-xs text-slate-500">Soalan & tajuk yang dikuasai dengan peratus melebihi 65%</p>
+                        </div>
+                    </div>
+                    <ul id="pm-strengths" class="space-y-2 text-xs text-slate-700 list-disc list-inside">
+                        <li>Sila muat naik data murid terlebih dahulu.</li>
+                    </ul>
+                </div>
+
+                <!-- Kelemahan / Cabaran -->
+                <div class="bg-white p-5 rounded-2xl border border-red-200/80 shadow-sm">
+                    <div class="flex items-center gap-3 mb-4 pb-3 border-b border-slate-100">
+                        <div class="p-2 bg-red-100 text-red-700 rounded-xl">
+                            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-base">Soalan & Tajuk Kritikal</h3>
+                            <p class="text-xs text-slate-500">Soalan yang perlu diberi perhatian khas (Peratus penguasaan &lt; 50%)</p>
+                        </div>
+                    </div>
+                    <ul id="pm-weaknesses" class="space-y-2 text-xs text-slate-700 list-disc list-inside">
+                        <li>Sila muat naik data murid terlebih dahulu.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Program Intervensi Mengikut Kumpulan -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+                <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+                    <div class="p-2 bg-bio-100 text-bio-700 rounded-xl">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">Cadangan Cadangan Program Intervensi Panitia Biologi</h3>
+                        <p class="text-xs text-slate-500">Pelan tindakan mengikut kumpulan keupayaan murid</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <!-- Kumpulan Cemerlang -->
+                    <div class="p-4 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-2">
+                        <span class="font-bold text-emerald-800 text-sm block flex items-center justify-between">
+                            Kumpulan Cemerlang
+                            <span id="pm-count-cemerlang" class="bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded text-[10px]">0 Murid</span>
+                        </span>
+                        <p class="text-slate-600">Markah SPM ≥ 70% (Gred A-, A, A+)</p>
+                        <hr class="border-emerald-200">
+                        <ul class="list-disc list-inside space-y-1 text-slate-700">
+                            <li>Latihan soalan HOTS / KBAT Kertas 2 Bahagian B & C.</li>
+                            <li>Teknik menjawab istilah tepat & kata kunci skema SPM.</li>
+                            <li>Klinik Kecemerlangan Kertas 1 (Kecerapan soalan analisis).</li>
+                        </ul>
+                    </div>
+
+                    <!-- Kumpulan Sederhana -->
+                    <div class="p-4 bg-amber-50/60 border border-amber-200 rounded-xl space-y-2">
+                        <span class="font-bold text-amber-800 text-sm block flex items-center justify-between">
+                            Kumpulan Harapan / Sederhana
+                            <span id="pm-count-sederhana" class="bg-amber-200 text-amber-900 px-2 py-0.5 rounded text-[10px]">0 Murid</span>
+                        </span>
+                        <p class="text-slate-600">Markah SPM 50% - 69% (Gred C, C+, B, B+)</p>
+                        <hr class="border-amber-200">
+                        <ul class="list-disc list-inside space-y-1 text-slate-700">
+                            <li>Fokus lukisan rajah & pelabelan tepat (Struktur Tumbuhan & Manusia).</li>
+                            <li>Ulang kaji terpandu soalan Bahagian A Kertas 2.</li>
+                            <li>Latihan Kertas 1 mengikut bab Tingkatan 4.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Kumpulan Galus -->
+                    <div class="p-4 bg-red-50/60 border border-red-200 rounded-xl space-y-2">
+                        <span class="font-bold text-red-800 text-sm block flex items-center justify-between">
+                            Kumpulan Galus (Lulus SPM)
+                            <span id="pm-count-galus" class="bg-red-200 text-red-900 px-2 py-0.5 rounded text-[10px]">0 Murid</span>
+                        </span>
+                        <p class="text-slate-600">Markah SPM &lt; 50% (Gred D, E, G)</p>
+                        <hr class="border-red-200">
+                        <ul class="list-disc list-inside space-y-1 text-slate-700">
+                            <li>Modul Menguasai Fakta Asas / 'Must-Know' Biologi.</li>
+                            <li>Dril soalan mudah Kertas 1 (Sasaran minimum 25/40).</li>
+                            <li>Bimbingan rakan sebaya (Peer Tutoring).</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- CSV Guide Modal -->
+    <div id="modal-csv-guide" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white max-w-lg w-full rounded-2xl shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                    <i data-lucide="help-circle" class="w-5 h-5 text-bio-600"></i> Panduan Format Fail CSV
+                </h3>
+                <button onclick="toggleModal('modal-csv-guide', false)" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs text-slate-600">
+                <p>Sistem ini menyokong 3 jenis muat naik fail format `.csv` (Comma Separated Values):</p>
+                
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <p class="font-bold text-slate-800 mb-1">1. Fail Senarai Murid (`CSV`)</p>
+                    <code class="block bg-slate-900 text-bio-400 p-2 rounded text-[11px]">
+                        Nama,Kelas,Kertas1<br>
+                        Ahmad Danish,5 Alpha,32<br>
+                        Siti Zulaikha,5 Beta,28
+                    </code>
+                </div>
+
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <p class="font-bold text-slate-800 mb-1">2. Fail Jawapan Kertas 1 Q1-Q40 (`CSV`)</p>
+                    <p class="text-[11px] text-slate-500 mb-1">Lajur 1: Nama Murid, Lajur 2-41: Pilihan Jawapan (A, B, C, atau D)</p>
+                    <code class="block bg-slate-900 text-teal-400 p-2 rounded text-[11px] overflow-x-auto">
+                        Nama,Q1,Q2,Q3,...,Q40<br>
+                        Ahmad Danish,A,B,C,...,D<br>
+                        Siti Zulaikha,A,A,C,...,B
+                    </code>
+                </div>
+
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <p class="font-bold text-slate-800 mb-1">3. Fail Markah Kertas 2 (`CSV`)</p>
+                    <p class="text-[11px] text-slate-500 mb-1">Lajur 1: Nama Murid, Lajur 2-12: Markah Soalan Q1 hingga Q11</p>
+                    <code class="block bg-slate-900 text-bio-400 p-2 rounded text-[11px] overflow-x-auto">
+                        Nama,Q1,Q2,Q3,Q4,Q5,Q6,Q7,Q8,Q9,Q10,Q11<br>
+                        Ahmad Danish,5,5,6,6,7,7,8,8,18,0,18
+                    </code>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t flex justify-end">
+                <button onclick="toggleModal('modal-csv-guide', false)" class="px-4 py-2 bg-bio-600 text-white hover:bg-bio-700 rounded-lg text-xs font-semibold">
+                    Tutup Panduan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Edit Skema Jawapan K1 -->
+    <div id="modal-skema-k1" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white max-w-2xl w-full rounded-2xl shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                    <i data-lucide="key" class="w-5 h-5 text-purple-600"></i> Tetapkan Skema Jawapan Kertas 1 (Soalan 1 - 40)
+                </h3>
+                <button onclick="toggleModal('modal-skema-k1', false)" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-500">Pilih jawapan betul bagi setiap soalan objektif Kertas 1 untuk mengira markah & analisis secara tepat.</p>
+
+            <div id="skema-inputs-grid" class="grid grid-cols-4 sm:grid-cols-8 gap-2 max-h-64 overflow-y-auto p-2 border rounded-xl custom-scrollbar text-xs">
+                <!-- Injected dynamically by JS -->
+            </div>
+
+            <div class="pt-3 border-t flex justify-end gap-2">
+                <button onclick="toggleModal('modal-skema-k1', false)" class="px-4 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-lg text-xs font-semibold">
+                    Batal
+                </button>
+                <button onclick="saveSkemaK1()" class="px-4 py-2 bg-purple-600 text-white hover:bg-purple-700 rounded-lg text-xs font-semibold shadow-sm">
+                    Simpan Skema
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Profile Modal -->
+    <div id="modal-student-detail" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white max-w-lg w-full rounded-2xl shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <div>
+                    <h3 id="modal-student-name" class="font-bold text-slate-900 text-base">Nama Murid</h3>
+                    <p id="modal-student-class" class="text-xs text-slate-500">Kelas</p>
+                </div>
+                <button onclick="toggleModal('modal-student-detail', false)" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="modal-student-body" class="space-y-3">
+                <!-- Injected dynamically -->
+            </div>
+
+            <div class="pt-3 border-t flex justify-end">
+                <button onclick="toggleModal('modal-student-detail', false)" class="px-4 py-2 bg-slate-800 text-white hover:bg-slate-900 rounded-lg text-xs font-semibold">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Popup -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 flex items-center gap-3 bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 transition-all duration-300">
+        <i data-lucide="info" class="w-5 h-5 text-teal-400"></i>
+        <span id="toast-message" class="text-xs font-semibold"></span>
+    </div>
+
+    <script>
+        // Global State
+        let students = [];
+        let gradeChartInstance = null;
+        let sectionChartInstance = null;
+        let k1ItemChartInstance = null;
+        let k2ItemChartInstance = null;
+
+        // Default Skema Jawapan Kertas 1 (40 Questions)
+        let k1Skema = [
+            'A', 'B', 'C', 'D', 'A', 'C', 'B', 'D', 'A', 'B',
+            'C', 'D', 'A', 'B', 'C', 'A', 'D', 'B', 'C', 'D',
+            'A', 'B', 'C', 'D', 'A', 'B', 'C', 'D', 'A', 'B',
+            'C', 'D', 'A', 'B', 'C', 'D', 'A', 'B', 'C', 'D'
+        ];
+
+        // Paper 1 Topics Metadata (40 Questions)
+        const k1Topics = [
+            'T4 Bab 1: Pengenalan kepada Biologi & Keselamatan Makmal',
+            'T4 Bab 2: Biologi Sel & Organisasi Sel',
+            'T4 Bab 2: Organel & Fungsi Sel',
+            'T4 Bab 3: Membran Plasma & Pengangkutan Pasif',
+            'T4 Bab 3: Pengangkutan Aktif & Osmosis',
+            'T4 Bab 4: Komposisi Kimia dalam Sel (Karbohidrat & Protein)',
+            'T4 Bab 4: Lipid & Asid Nukleik',
+            'T4 Bab 5: Metabolisme & Enzim',
+            'T4 Bab 5: Mekanisme Tindakan Enzim',
+            'T4 Bab 6: Pembahagian Sel (Mitosis)',
+            'T4 Bab 6: Pembahagian Sel (Meiosis)',
+            'T4 Bab 7: Respirasi Sel (Aerob)',
+            'T4 Bab 7: Fermentasi',
+            'T4 Bab 8: Sistem Respirasi Manusia',
+            'T4 Bab 9: Nutrisi & Sistem Pencernaan',
+            'T4 Bab 10: Pengangkutan dalam Manusia (Jantung & Salur Darah)',
+            'T4 Bab 10: Sistem Limfa',
+            'T4 Bab 11: Keimunan Manusia',
+            'T4 Bab 12: Koordinasi & Gerak Balas (Sistem Saraf)',
+            'T4 Bab 13: Homeostasis & Sistem Urinari',
+            'T4 Bab 14: Sokongan & Pergerakan dalam Manusia',
+            'T4 Bab 15: Pembiakan Seksual & Perkembangan Manusia',
+            'T5 Bab 1: Struktur Daun & Stoma',
+            'T5 Bab 2: Nutrisi dalam Tumbuhan',
+            'T5 Bab 3: Pengangkutan dalam Tumbuhan (Xilem & Floem)',
+            'T5 Bab 4: Tisu Tumbuhan & Tumbesaran',
+            'T5 Bab 5: Pembiakan Seksual dalam Tumbuhan Berbunga',
+            'T5 Bab 6: Bahan Pengatur Tumbesaran Tumbuhan (Auksin)',
+            'T5 Bab 7: Kepelbagaian Organisma & Pengelasan',
+            'T5 Bab 8: Ekosistem (Komponen Biotik & Abiotik)',
+            'T5 Bab 8: Ekologi Populasi',
+            'T5 Bab 9: Ekosistem & Nutrisi Spesifik',
+            'T5 Bab 10: Kelestarian Alam Sekitar',
+            'T5 Bab 11: Pewarisan Monohibrid (Hukum Mendel I)',
+            'T5 Bab 11: Pewarisan Dihibrid & Kumpulan Darah ABO',
+            'T5 Bab 12: Variasi Selanjar & Tak Selanjar',
+            'T5 Bab 12: Mutasi Gen & Mutasi Kromosom',
+            'T5 Bab 13: Bioteknologi & Kejuruteraan Genetik',
+            'T5 Bab 13: Aplikasi Bioteknologi dalam Pertanian',
+            'T5 Bab 13: Isu Etika dalam Bioteknologi'
+        ];
+
+        // Paper 2 Items Metadata (Format SPM 4551)
+        const k2Meta = [
+            { section: 'A', qNum: 1, maxMark: 6, topic: 'T4 Bab 2: Biologi Sel & Organisasi Sel' },
+            { section: 'A', qNum: 2, maxMark: 6, topic: 'T4 Bab 3: Membran Plasma & Pengangkutan' },
+            { section: 'A', qNum: 3, maxMark: 7, topic: 'T4 Bab 5: Metabolisme & Enzim' },
+            { section: 'A', qNum: 4, maxMark: 7, topic: 'T4 Bab 7: Respirasi Sel' },
+            { section: 'A', qNum: 5, maxMark: 8, topic: 'T4 Bab 10: Pengangkutan Manusia & Haiwan' },
+            { section: 'A', qNum: 6, maxMark: 8, topic: 'T4 Bab 13: Homeostasis & Sistem Urinari' },
+            { section: 'A', qNum: 7, maxMark: 9, topic: 'T5 Bab 2: Struktur & Fungsi Daun' },
+            { section: 'A', qNum: 8, maxMark: 9, topic: 'T5 Bab 6: Pembiakan Seks Tumbuhan' },
+            { section: 'B', qNum: 9, maxMark: 20, topic: 'T5 Bab 11: Pewarisan (Esei Pilihan)' },
+            { section: 'B', qNum: 10, maxMark: 20, topic: 'T5 Bab 9: Ekosistem (Esei Pilihan)' },
+            { section: 'C', qNum: 11, maxMark: 20, topic: 'T5 Bab 10: Kelestarian Alam Sekitar (Esei Wajib)' }
+        ];
+
+        function getSpmGrade(scorePercent) {
+            const p = Math.round(scorePercent);
+            if (p >= 90) return { grade: 'A+', gpa: 0, badge: 'bg-emerald-100 text-emerald-800' };
+            if (p >= 80) return { grade: 'A', gpa: 1, badge: 'bg-emerald-100 text-emerald-800' };
+            if (p >= 70) return { grade: 'A-', gpa: 2, badge: 'bg-emerald-100 text-emerald-800' };
+            if (p >= 65) return { grade: 'B+', gpa: 3, badge: 'bg-blue-100 text-blue-800' };
+            if (p >= 60) return { grade: 'B', gpa: 4, badge: 'bg-blue-100 text-blue-800' };
+            if (p >= 55) return { grade: 'C+', gpa: 5, badge: 'bg-cyan-100 text-cyan-800' };
+            if (p >= 50) return { grade: 'C', gpa: 6, badge: 'bg-cyan-100 text-cyan-800' };
+            if (p >= 45) return { grade: 'D', gpa: 7, badge: 'bg-amber-100 text-amber-800' };
+            if (p >= 40) return { grade: 'E', gpa: 8, badge: 'bg-amber-100 text-amber-800' };
+            return { grade: 'G', gpa: 9, badge: 'bg-red-100 text-red-800' };
+        }
+
+        function calculateK1Score(student) {
+            if (!student.k1Answers || student.k1Answers.length < 40) {
+                return student.k1Score || 0;
+            }
+            let correct = 0;
+            student.k1Answers.forEach((ans, idx) => {
+                if (ans && ans.toUpperCase() === k1Skema[idx]) {
+                    correct++;
+                }
+            });
+            return correct;
+        }
+
+        function calculateK2Total(scores) {
+            if (!scores || scores.length < 11) return { secA: 0, secB: 0, secC: 0, total: 0 };
+            let secA = scores.slice(0, 8).reduce((a, b) => a + b, 0);
+            let secB = Math.max(scores[8] || 0, scores[9] || 0); // Pick higher score between Q9 & Q10
+            let secC = scores[10] || 0;
+            return { secA, secB, secC, total: secA + secB + secC };
+        }
+
+        function loadDemoData() {
+            const demoNames = [
+                "Ahmad Danish Bin Razali", "Siti Zulaikha Binti Mohamad", "Muhammad Farhan Bin Azman",
+                "Nur Aisyah Binti Hashim", "Tan Wei Ming", "Lee Jia Wei", "Kavitha A/P Subramaniam",
+                "Muhammad Adam Bin Zakaria", "Nurul Huda Binti Othman", "Chong Zi Kang",
+                "Amirul Hafiz Bin Ismail", "Norsyazwani Binti Yusof", "Harish Kumar",
+                "Nur Fatin Binti Ramli", "Khairul Anuar Bin Ahmad"
+            ];
+
+            const options = ['A', 'B', 'C', 'D'];
+
+            students = demoNames.map((name, i) => {
+                const className = i % 2 === 0 ? '5 Alpha' : '5 Beta';
+
+                // Generate realistic K1 answers (60% to 90% accuracy)
+                let k1Answers = [];
+                k1Skema.forEach(correctAns => {
+                    if (Math.random() < 0.7) {
+                        k1Answers.push(correctAns);
+                    } else {
+                        const wrongOpts = options.filter(o => o !== correctAns);
+                        k1Answers.push(wrongOpts[Math.floor(Math.random() * wrongOpts.length)]);
+                    }
+                });
+
+                // Realistic Paper 2 marks
+                const k2Scores = [
+                    Math.floor(Math.random() * 3) + 4, // Q1 (6m)
+                    Math.floor(Math.random() * 3) + 3, // Q2 (6m)
+                    Math.floor(Math.random() * 4) + 3, // Q3 (7m)
+                    Math.floor(Math.random() * 4) + 3, // Q4 (7m)
+                    Math.floor(Math.random() * 4) + 4, // Q5 (8m)
+                    Math.floor(Math.random() * 4) + 4, // Q6 (8m)
+                    Math.floor(Math.random() * 5) + 4, // Q7 (9m)
+                    Math.floor(Math.random() * 5) + 4, // Q8 (9m)
+                    i % 2 === 0 ? Math.floor(Math.random() * 8) + 12 : 0, // Q9 (20m)
+                    i % 2 !== 0 ? Math.floor(Math.random() * 8) + 11 : 0, // Q10 (20m)
+                    Math.floor(Math.random() * 8) + 11 // Q11 (20m)
+                ];
+
+                let studentObj = { name, className, k1Answers, k2Scores };
+                studentObj.k1Score = calculateK1Score(studentObj);
+                return studentObj;
+            });
+
+            showToast("Data sampel sebanyak 15 orang murid berserta K1 & K2 berjaya dimuatkan!", "success");
+            updateAllViews();
+        }
+
+        function uploadStudentList(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const lines = e.target.result.split(/\r\n|\n/);
+                let newStudents = [];
+
+                lines.forEach((line, index) => {
+                    if (!line.trim() || index === 0) return; // Skip Header
+                    const cols = line.split(',').map(c => c.trim().replace(/^"(.*)"$/, '$1'));
+                    if (cols.length >= 2) {
+                        newStudents.push({
+                            name: cols[0],
+                            className: cols[1],
+                            k1Score: parseFloat(cols[2]) || 0,
+                            k1Answers: Array(40).fill(''),
+                            k2Scores: Array(11).fill(0)
+                        });
+                    }
+                });
+
+                if (newStudents.length > 0) {
+                    students = newStudents;
+                    showToast(`${students.length} orang murid berjaya diimport!`, 'success');
+                    updateAllViews();
+                } else {
+                    showToast("Fail CSV tidak mengandungi data yang sah.", "error");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function uploadK1Answers(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (students.length === 0) {
+                showToast("Sila muat naik Senarai Nama Murid terlebih dahulu!", "error");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const lines = e.target.result.split(/\r\n|\n/);
+                let matched = 0;
+
+                lines.forEach((line, index) => {
+                    if (!line.trim() || index === 0) return;
+                    const cols = line.split(',').map(c => c.trim().replace(/^"(.*)"$/, '$1').toUpperCase());
+                    
+                    if (cols.length >= 41) {
+                        const name = cols[0].toLowerCase();
+                        const student = students.find(s => s.name.toLowerCase() === name);
+                        
+                        if (student) {
+                            student.k1Answers = cols.slice(1, 41);
+                            student.k1Score = calculateK1Score(student);
+                            matched++;
+                        }
+                    }
+                });
+
+                showToast(`Jawapan Kertas 1 bagi ${matched} murid berjaya dimuat naik!`, 'success');
+                updateAllViews();
+            };
+            reader.readAsText(file);
+        }
+
+        function uploadK2Scores(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (students.length === 0) {
+                showToast("Sila muat naik Senarai Nama Murid terlebih dahulu!", "error");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const lines = e.target.result.split(/\r\n|\n/);
+                let matched = 0;
+
+                lines.forEach((line, index) => {
+                    if (!line.trim() || index === 0) return;
+                    const cols = line.split(',').map(c => c.trim().replace(/^"(.*)"$/, '$1'));
+                    
+                    if (cols.length >= 12) {
+                        const name = cols[0].toLowerCase();
+                        const student = students.find(s => s.name.toLowerCase() === name);
+                        
+                        if (student) {
+                            let scores = [];
+                            for (let i = 1; i <= 11; i++) {
+                                scores.push(parseFloat(cols[i]) || 0);
+                            }
+                            student.k2Scores = scores;
+                            matched++;
+                        }
+                    }
+                });
+
+                showToast(`Markah Kertas 2 bagi ${matched} murid berjaya dikemas kini!`, 'success');
+                updateAllViews();
+            };
+            reader.readAsText(file);
+        }
+
+        function openSkemaModal() {
+            const grid = document.getElementById('skema-inputs-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            
+            k1Skema.forEach((ans, idx) => {
+                grid.innerHTML += `
+                    <div class="flex flex-col items-center bg-slate-50 p-1.5 rounded-lg border">
+                        <span class="font-bold text-[10px] text-slate-500 mb-1">S${idx + 1}</span>
+                        <select id="skema-q-${idx}" class="text-xs font-bold border rounded p-1 text-center bg-white w-full">
+                            <option value="A" ${ans === 'A' ? 'selected' : ''}>A</option>
+                            <option value="B" ${ans === 'B' ? 'selected' : ''}>B</option>
+                            <option value="C" ${ans === 'C' ? 'selected' : ''}>C</option>
+                            <option value="D" ${ans === 'D' ? 'selected' : ''}>D</option>
+                        </select>
+                    </div>
+                `;
+            });
+
+            toggleModal('modal-skema-k1', true);
+        }
+
+        function saveSkemaK1() {
+            for (let i = 0; i < 40; i++) {
+                const select = document.getElementById(`skema-q-${i}`);
+                if (select) k1Skema[i] = select.value;
+            }
+
+            // Recalculate K1 scores for all students
+            students.forEach(s => {
+                s.k1Score = calculateK1Score(s);
+            });
+
+            toggleModal('modal-skema-k1', false);
+            showToast("Skema Jawapan K1 dikemas kini & markah dihitung semula!", "success");
+            updateAllViews();
+        }
+
+        function updateAllViews() {
+            populateClassFilter();
+            renderDashboardKPIs();
+            renderStudentTable();
+            renderK1Analysis();
+            renderK2Analysis();
+            renderPostMortem();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function populateClassFilter() {
+            const filter = document.getElementById('filter-class');
+            const badgeCount = document.getElementById('badge-count');
+
+            if (badgeCount) badgeCount.innerText = students.length;
+            if (!filter) return;
+
+            const classes = [...new Set(students.map(s => s.className))];
+            
+            filter.innerHTML = '<option value="ALL">Semua Kelas</option>';
+            classes.forEach(c => {
+                filter.innerHTML += `<option value="${c}">${c}</option>`;
+            });
+        }
+
+        function renderDashboardKPIs() {
+            const totalEl = document.getElementById('stat-total-students');
+            const classCountEl = document.getElementById('stat-class-count');
+            const avgEl = document.getElementById('stat-overall-avg');
+            const gpaEl = document.getElementById('stat-gpa');
+            const passRateEl = document.getElementById('stat-pass-rate');
+            const passCountEl = document.getElementById('stat-pass-count');
+            const cemerlangCountEl = document.getElementById('stat-cemerlang-count');
+            const cemerlangPercEl = document.getElementById('stat-cemerlang-perc');
+            const secAEl = document.getElementById('secA-avg');
+            const secBEl = document.getElementById('secB-avg');
+            const secCEl = document.getElementById('secC-avg');
+
+            if (totalEl) totalEl.innerText = students.length;
+            const uniqueClasses = [...new Set(students.map(s => s.className))].length;
+            if (classCountEl) classCountEl.innerText = `${uniqueClasses} Kelas Terlibat`;
+
+            if (students.length === 0) {
+                if (avgEl) avgEl.innerText = '0.0%';
+                if (gpaEl) gpaEl.innerText = 'GPMP: 0.00';
+                if (passRateEl) passRateEl.innerText = '0%';
+                if (passCountEl) passCountEl.innerText = '0 / 0 Murid';
+                if (cemerlangCountEl) cemerlangCountEl.innerText = '0';
+                if (cemerlangPercEl) cemerlangPercEl.innerText = '0% daripada murid';
+                if (secAEl) secAEl.innerText = '0%';
+                if (secBEl) secBEl.innerText = '0%';
+                if (secCEl) secCEl.innerText = '0%';
+                return;
+            }
+
+            let totalPercentages = 0;
+            let totalGPA = 0;
+            let passCount = 0;
+            let cemerlangCount = 0;
+
+            let gradeCounts = { 'A+':0, 'A':0, 'A-':0, 'B+':0, 'B':0, 'C+':0, 'C':0, 'D':0, 'E':0, 'G':0 };
+            let secASum = 0, secBSum = 0, secCSum = 0;
+
+            students.forEach(s => {
+                const k1 = calculateK1Score(s);
+                const k2Res = calculateK2Total(s.k2Scores);
+                // SPM Weightage: K1 (40m) + K2 (100m) = Total 140m -> Percent = (Total / 140) * 100
+                const overallScore = ((k1 + k2Res.total) / 140) * 100;
+                const spm = getSpmGrade(overallScore);
+
+                totalPercentages += overallScore;
+                totalGPA += spm.gpa;
+                gradeCounts[spm.grade]++;
+
+                if (overallScore >= 40) passCount++;
+                if (overallScore >= 70) cemerlangCount++;
+
+                secASum += (k2Res.secA / 60) * 100;
+                secBSum += (k2Res.secB / 20) * 100;
+                secCSum += (k2Res.secC / 20) * 100;
+            });
+
+            const avgPerc = (totalPercentages / students.length).toFixed(1);
+            const gpmp = (totalGPA / students.length).toFixed(2);
+            const passRate = Math.round((passCount / students.length) * 100);
+
+            if (avgEl) avgEl.innerText = `${avgPerc}%`;
+            if (gpaEl) gpaEl.innerText = `GPMP: ${gpmp}`;
+            if (passRateEl) passRateEl.innerText = `${passRate}%`;
+            if (passCountEl) passCountEl.innerText = `${passCount} / ${students.length} Murid Lulus`;
+            if (cemerlangCountEl) cemerlangCountEl.innerText = cemerlangCount;
+            if (cemerlangPercEl) cemerlangPercEl.innerText = `${Math.round((cemerlangCount/students.length)*100)}% Cemerlang`;
+
+            if (secAEl) secAEl.innerText = `${Math.round(secASum / students.length)}%`;
+            if (secBEl) secBEl.innerText = `${Math.round(secBSum / students.length)}%`;
+            if (secCEl) secCEl.innerText = `${Math.round(secCSum / students.length)}%`;
+
+            const gradeCanvas = document.getElementById('gradeChart');
+            if (gradeCanvas) {
+                const ctxGrade = gradeCanvas.getContext('2d');
+                if (gradeChartInstance) gradeChartInstance.destroy();
+
+                gradeChartInstance = new Chart(ctxGrade, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(gradeCounts),
+                        datasets: [{
+                            label: 'Bilangan Murid',
+                            data: Object.values(gradeCounts),
+                            backgroundColor: [
+                                '#15803d', '#16a34a', '#22c55e', // A+, A, A-
+                                '#2563eb', '#3b82f6', // B+, B
+                                '#0891b2', '#06b6d4', // C+, C
+                                '#d97706', '#f59e0b', // D, E
+                                '#dc2626'  // G
+                            ],
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                    }
+                });
+            }
+
+            const secCanvas = document.getElementById('sectionChart');
+            if (secCanvas) {
+                const ctxSec = secCanvas.getContext('2d');
+                if (sectionChartInstance) sectionChartInstance.destroy();
+
+                sectionChartInstance = new Chart(ctxSec, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Bahagian A (Struktur)', 'Bahagian B (Esei)', 'Bahagian C (Wajib)'],
+                        datasets: [{
+                            data: [
+                                Math.round(secASum / students.length),
+                                Math.round(secBSum / students.length),
+                                Math.round(secCSum / students.length)
+                            ],
+                            backgroundColor: ['#16a34a', '#2563eb', '#f59e0b']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom' } }
+                    }
+                });
+            }
+        }
+
+        function renderStudentTable() {
+            const tbody = document.getElementById('student-table-body');
+            if (!tbody) return;
+
+            const classFilterEl = document.getElementById('filter-class');
+            const searchEl = document.getElementById('search-student');
+
+            const classFilter = classFilterEl ? classFilterEl.value : 'ALL';
+            const searchQuery = searchEl ? searchEl.value.toLowerCase() : '';
+
+            tbody.innerHTML = '';
+
+            let filtered = students.filter(s => {
+                const matchClass = classFilter === 'ALL' || s.className === classFilter;
+                const matchName = s.name.toLowerCase().includes(searchQuery);
+                return matchClass && matchName;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="11" class="p-6 text-center text-slate-400">
+                            Tiada rekod murid padan dengan carian.
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            filtered.forEach((s, idx) => {
+                const k1Score = calculateK1Score(s);
+                const k2Res = calculateK2Total(s.k2Scores);
+                const overallPercent = Math.round(((k1Score + k2Res.total) / 140) * 100);
+                const spm = getSpmGrade(overallPercent);
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="p-3 text-center font-bold text-slate-400">${idx + 1}</td>
+                        <td class="p-3 font-bold text-slate-900">${s.name}</td>
+                        <td class="p-3 text-center font-medium text-slate-600">${s.className}</td>
+                        <td class="p-3 text-center font-mono font-bold text-teal-700 bg-teal-50/40">${k1Score} / 40</td>
+                        <td class="p-3 text-center font-mono text-slate-700">${k2Res.secA} / 60</td>
+                        <td class="p-3 text-center font-mono text-slate-700">${k2Res.secB} / 20</td>
+                        <td class="p-3 text-center font-mono text-slate-700">${k2Res.secC} / 20</td>
+                        <td class="p-3 text-center font-mono font-bold text-bio-700 bg-bio-50/50">${k2Res.total} / 100</td>
+                        <td class="p-3 text-center font-mono font-bold text-slate-900 bg-slate-100/60">${overallPercent}%</td>
+                        <td class="p-3 text-center">
+                            <span class="px-2.5 py-1 rounded-md text-xs font-extrabold ${spm.badge}">${spm.grade}</span>
+                        </td>
+                        <td class="p-3 text-center">
+                            <button onclick="showStudentDetail('${s.name}')" class="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors" title="Lihat Profil">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function renderK1Analysis() {
+            const tbody = document.getElementById('k1-analysis-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            const avgEl = document.getElementById('stat-k1-avg');
+            const percEl = document.getElementById('stat-k1-perc');
+            const hardestEl = document.getElementById('stat-k1-hardest');
+            const hardestSubEl = document.getElementById('stat-k1-hardest-sub');
+            const easiestEl = document.getElementById('stat-k1-easiest');
+            const easiestSubEl = document.getElementById('stat-k1-easiest-sub');
+
+            if (students.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400">Tiada data Kertas 1 untuk dianalisis.</td></tr>`;
+                if (avgEl) avgEl.innerText = '0.0 / 40';
+                if (percEl) percEl.innerText = '0% Penguasaan';
+                if (hardestEl) hardestEl.innerText = '-';
+                if (easiestEl) easiestEl.innerText = '-';
+                return;
+            }
+
+            let totalK1Marks = 0;
+            let questionStats = [];
+
+            for (let qIdx = 0; qIdx < 40; qIdx++) {
+                let countA = 0, countB = 0, countC = 0, countD = 0;
+                let correctCount = 0;
+                const targetSkema = k1Skema[qIdx];
+
+                students.forEach(s => {
+                    const ans = (s.k1Answers && s.k1Answers[qIdx]) ? s.k1Answers[qIdx].toUpperCase() : '';
+                    if (ans === 'A') countA++;
+                    else if (ans === 'B') countB++;
+                    else if (ans === 'C') countC++;
+                    else if (ans === 'D') countD++;
+
+                    if (ans === targetSkema) correctCount++;
+                });
+
+                const perc = Math.round((correctCount / students.length) * 100);
+                questionStats.push({ qNum: qIdx + 1, targetSkema, countA, countB, countC, countD, correctCount, perc, topic: k1Topics[qIdx] });
+            }
+
+            // K1 KPI Stats
+            students.forEach(s => totalK1Marks += calculateK1Score(s));
+            const avgK1 = (totalK1Marks / students.length).toFixed(1);
+            const avgK1Perc = Math.round((avgK1 / 40) * 100);
+
+            if (avgEl) avgEl.innerText = `${avgK1} / 40`;
+            if (percEl) percEl.innerText = `${avgK1Perc}% Penguasaan Purata`;
+
+            // Sort to find hardest and easiest
+            const sorted = [...questionStats].sort((a, b) => a.perc - b.perc);
+            const hardest = sorted[0];
+            const easiest = sorted[sorted.length - 1];
+
+            if (hardestEl) hardestEl.innerText = `Soalan ${hardest.qNum} (${hardest.perc}%)`;
+            if (hardestSubEl) hardestSubEl.innerText = hardest.topic.split(':')[0];
+            if (easiestEl) easiestEl.innerText = `Soalan ${easiest.qNum} (${easiest.perc}%)`;
+            if (easiestSubEl) easiestSubEl.innerText = easiest.topic.split(':')[0];
+
+            let labels = [];
+            let percents = [];
+
+            questionStats.forEach(q => {
+                labels.push(`S${q.qNum}`);
+                percents.push(q.perc);
+
+                let badge = q.perc >= 65 ? 'bg-emerald-100 text-emerald-800' : (q.perc >= 50 ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800');
+                let status = q.perc >= 65 ? 'Cemerlang' : (q.perc >= 50 ? 'Memuaskan' : 'Sukar / Perlu Ulang Kaji');
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 border-b border-slate-100 transition-colors">
+                        <td class="p-3.5 text-center font-bold text-teal-700">Soalan ${q.qNum}</td>
+                        <td class="p-3.5 font-medium text-slate-800">${q.topic}</td>
+                        <td class="p-3.5 text-center font-bold text-purple-700 bg-purple-50">${q.targetSkema}</td>
+                        <td class="p-3.5 text-center ${q.targetSkema === 'A' ? 'font-bold text-emerald-600 bg-emerald-50' : 'text-slate-600'}">${q.countA}</td>
+                        <td class="p-3.5 text-center ${q.targetSkema === 'B' ? 'font-bold text-emerald-600 bg-emerald-50' : 'text-slate-600'}">${q.countB}</td>
+                        <td class="p-3.5 text-center ${q.targetSkema === 'C' ? 'font-bold text-emerald-600 bg-emerald-50' : 'text-slate-600'}">${q.countC}</td>
+                        <td class="p-3.5 text-center ${q.targetSkema === 'D' ? 'font-bold text-emerald-600 bg-emerald-50' : 'text-slate-600'}">${q.countD}</td>
+                        <td class="p-3.5 text-center font-extrabold text-teal-700 font-mono">${q.perc}%</td>
+                        <td class="p-3.5 text-center"><span class="px-2.5 py-1 text-xs font-bold rounded-md ${badge}">${status}</span></td>
+                    </tr>
+                `;
+            });
+
+            // Render Item Bar Chart K1
+            const chartCanvas = document.getElementById('k1ItemChart');
+            if (chartCanvas) {
+                const ctx = chartCanvas.getContext('2d');
+                if (k1ItemChartInstance) k1ItemChartInstance.destroy();
+
+                k1ItemChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Peratus Betul (%)',
+                            data: percents,
+                            backgroundColor: percents.map(p => p < 50 ? '#ef4444' : (p < 65 ? '#f59e0b' : '#0d9488')),
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: true, max: 100 } }
+                    }
+                });
+            }
+        }
+
+        function renderK2Analysis() {
+            const tbody = document.getElementById('k2-analysis-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            if (students.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">Tiada data murid untuk dianalisis.</td></tr>`;
+                return;
+            }
+
+            let labels = [];
+            let percents = [];
+
+            k2Meta.forEach((q, idx) => {
+                let totalObtained = 0;
+                students.forEach(s => {
+                    totalObtained += s.k2Scores[idx] || 0;
+                });
+
+                let avgMark = (totalObtained / students.length).toFixed(1);
+                let perc = Math.round((avgMark / q.maxMark) * 100);
+
+                labels.push(`Soalan ${q.qNum}`);
+                percents.push(perc);
+
+                let badge = perc >= 65 ? 'bg-emerald-100 text-emerald-800' : (perc >= 50 ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800');
+                let status = perc >= 65 ? 'Cemerlang' : (perc >= 50 ? 'Memuaskan' : 'Perlu Intervensi');
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 border-b border-slate-100 transition-colors">
+                        <td class="p-3.5 text-center font-bold text-slate-600">Bahagian ${q.section}</td>
+                        <td class="p-3.5 text-center font-bold text-bio-700">Soalan ${q.qNum}</td>
+                        <td class="p-3.5 text-center font-mono">${q.maxMark}m</td>
+                        <td class="p-3.5 text-center font-bold">${avgMark}m</td>
+                        <td class="p-3.5 text-center font-extrabold text-bio-700 font-mono">${perc}%</td>
+                        <td class="p-3.5 text-center"><span class="px-2.5 py-1 text-xs font-bold rounded-md ${badge}">${status}</span></td>
+                        <td class="p-3.5 text-xs font-medium text-slate-700">${q.topic}</td>
+                    </tr>
+                `;
+            });
+
+            // Render Item Bar Chart
+            const chartCanvas = document.getElementById('k2ItemChart');
+            if (chartCanvas) {
+                const ctx = chartCanvas.getContext('2d');
+                if (k2ItemChartInstance) k2ItemChartInstance.destroy();
+
+                k2ItemChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Penguasaan (%)',
+                            data: percents,
+                            backgroundColor: percents.map(p => p < 50 ? '#ef4444' : (p < 65 ? '#f59e0b' : '#16a34a')),
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: true, max: 100 } }
+                    }
+                });
+            }
+        }
+
+        function renderPostMortem() {
+            const ulStrengths = document.getElementById('pm-strengths');
+            const ulWeaknesses = document.getElementById('pm-weaknesses');
+
+            if (!ulStrengths || !ulWeaknesses) return;
+
+            if (students.length === 0) {
+                ulStrengths.innerHTML = '<li>Sila muat naik data murid terlebih dahulu.</li>';
+                ulWeaknesses.innerHTML = '<li>Sila muat naik data murid terlebih dahulu.</li>';
+                return;
+            }
+
+            let strengths = [];
+            let weaknesses = [];
+
+            // Paper 1 Weak Questions (<50%)
+            for (let qIdx = 0; qIdx < 40; qIdx++) {
+                let correctCount = 0;
+                students.forEach(s => {
+                    const ans = (s.k1Answers && s.k1Answers[qIdx]) ? s.k1Answers[qIdx].toUpperCase() : '';
+                    if (ans === k1Skema[qIdx]) correctCount++;
+                });
+                let perc = Math.round((correctCount / students.length) * 100);
+                if (perc < 50) {
+                    weaknesses.push(`<strong>[K1 S${qIdx + 1}] (${perc}% Betul):</strong> ${k1Topics[qIdx]}`);
+                } else if (perc >= 75) {
+                    strengths.push(`<strong>[K1 S${qIdx + 1}] (${perc}% Betul):</strong> ${k1Topics[qIdx]}`);
+                }
+            }
+
+            // Paper 2 Items
+            k2Meta.forEach((q, idx) => {
+                let totalObtained = 0;
+                students.forEach(s => totalObtained += (s.k2Scores[idx] || 0));
+                let perc = Math.round(((totalObtained / students.length) / q.maxMark) * 100);
+
+                if (perc >= 65) {
+                    strengths.push(`<strong>[K2 Soalan ${q.qNum}] (${perc}%):</strong> ${q.topic}`);
+                } else if (perc < 50) {
+                    weaknesses.push(`<strong>[K2 Soalan ${q.qNum}] (${perc}%):</strong> ${q.topic}`);
+                }
+            });
+
+            ulStrengths.innerHTML = strengths.length > 0 
+                ? strengths.slice(0, 8).map(s => `<li>${s}</li>`).join('')
+                : '<li>Tiada soalan melepasi tahap cemerlang (≥65%).</li>';
+
+            ulWeaknesses.innerHTML = weaknesses.length > 0 
+                ? weaknesses.slice(0, 8).map(w => `<li>${w}</li>`).join('')
+                : '<li>Tiada soalan di tahap kritikal (&lt;50%). Semua soalan dikuasai dengan baik.</li>';
+
+            // Student Group Counts
+            let countCemerlang = 0, countSederhana = 0, countGalus = 0;
+
+            students.forEach(s => {
+                const k1 = calculateK1Score(s);
+                const k2Res = calculateK2Total(s.k2Scores);
+                const score = ((k1 + k2Res.total) / 140) * 100;
+                if (score >= 70) countCemerlang++;
+                else if (score >= 50) countSederhana++;
+                else countGalus++;
+            });
+
+            const countCemerlangEl = document.getElementById('pm-count-cemerlang');
+            const countSederhanaEl = document.getElementById('pm-count-sederhana');
+            const countGalusEl = document.getElementById('pm-count-galus');
+
+            if (countCemerlangEl) countCemerlangEl.innerText = `${countCemerlang} Murid`;
+            if (countSederhanaEl) countSederhanaEl.innerText = `${countSederhana} Murid`;
+            if (countGalusEl) countGalusEl.innerText = `${countGalus} Murid`;
+        }
+
+        function showStudentDetail(studentName) {
+            const student = students.find(s => s.name === studentName);
+            if (!student) return;
+
+            const nameEl = document.getElementById('modal-student-name');
+            const classEl = document.getElementById('modal-student-class');
+            const bodyEl = document.getElementById('modal-student-body');
+
+            if (nameEl) nameEl.innerText = student.name;
+            if (classEl) classEl.innerText = `Kelas: ${student.className}`;
+
+            const k1Score = calculateK1Score(student);
+            const k2Res = calculateK2Total(student.k2Scores);
+            const overallPercent = Math.round(((k1Score + k2Res.total) / 140) * 100);
+            const spm = getSpmGrade(overallPercent);
+
+            let k2Rows = k2Meta.map((q, idx) => `
+                <tr class="border-b">
+                    <td class="py-1.5 font-bold">Soalan ${q.qNum} (${q.section})</td>
+                    <td class="py-1.5 text-center font-mono">${student.k2Scores[idx] || 0} / ${q.maxMark}</td>
+                    <td class="py-1.5 text-slate-500">${q.topic}</td>
+                </tr>
+            `).join('');
+
+            if (bodyEl) {
+                bodyEl.innerHTML = `
+                    <div class="grid grid-cols-3 gap-3 p-3 bg-slate-50 rounded-xl text-center">
+                        <div>
+                            <p class="text-[10px] text-slate-400 uppercase font-bold">Kertas 1</p>
+                            <p class="text-base font-extrabold text-teal-700">${k1Score} / 40</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-slate-400 uppercase font-bold">Kertas 2</p>
+                            <p class="text-base font-extrabold text-bio-700">${k2Res.total} / 100</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-slate-400 uppercase font-bold">Gred SPM</p>
+                            <p class="text-base font-extrabold text-emerald-600">${spm.grade} (${overallPercent}%)</p>
+                        </div>
+                    </div>
+
+                    <h4 class="font-bold text-slate-800 mt-2">Pecahan Markah Kertas 2:</h4>
+                    <div class="max-h-56 overflow-y-auto custom-scrollbar">
+                        <table class="w-full text-xs">
+                            <thead class="bg-slate-100 text-slate-600 font-bold">
+                                <tr>
+                                    <th class="p-2 text-left">Soalan</th>
+                                    <th class="p-2 text-center">Markah</th>
+                                    <th class="p-2 text-left">Topik</th>
+                                </tr>
+                            </thead>
+                            <tbody>${k2Rows}</tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            toggleModal('modal-student-detail', true);
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('active', 'text-white', 'border-b-2', 'border-bio-400', 'font-bold');
+                el.classList.add('text-bio-200/80');
+            });
+
+            const targetContent = document.getElementById(`content-${tabId}`);
+            if (targetContent) targetContent.classList.remove('hidden');
+
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active', 'text-white', 'border-b-2', 'border-bio-400', 'font-bold');
+                activeBtn.classList.remove('text-bio-200/80');
+            }
+        }
+
+        function toggleModal(modalId, show) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            if (show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            if (!toast || !toastMsg) return;
+            
+            toastMsg.innerText = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                if (toast) toast.classList.add('hidden');
+            }, 3500);
+        }
+
+        window.onload = function() {
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            loadDemoData(); // Load initial sample data on start
+        };
+    </script>
+</body>
+</html>
